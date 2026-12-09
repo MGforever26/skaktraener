@@ -173,9 +173,35 @@ function score(id,clean){
  P.cards[id]=c;saveStore();
 }
 function normalize(a){return a.map(normSan).join(' ')}
+// Display labels are separate from legacy progress keys.
+function displayLineName(op, name) {
+ const n=name.replaceAll('...','…');
+ if(op==='Scotch'){
+  if(n.startsWith('Scotch Gambit:')||n.startsWith('Scotch:'))return n;
+  if(n.startsWith('Gambit:'))return 'Scotch Gambit:'+n.slice(7).replace(/^ Sarratt /,' Sarratt-angrebet, ');
+  if(n.startsWith('Göring:'))return 'Göring Gambit:'+n.slice(7);
+  if(n.startsWith('4.Ng5'))return 'Scotch: '+n;
+  return 'Scotch Game: '+n.replace('Klassisk:','Classical:');
+ }
+ if(op==='Dronningegambit'){
+  if(/^QG[DA]\b/.test(n)){
+   const family=n.startsWith('QGD')?'Afslået dronningegambit':'Modtaget dronningegambit';
+   return family+': '+n.slice(3).replace(/^:?\s*/,'');
+  }
+  if(n.startsWith('Slav:'))return 'Slavisk forsvar:'+n.slice(5);
+  if(n.startsWith('Semi-Slav'))return 'Semislavisk forsvar'+n.slice(9);
+  if(n.startsWith('Chigorin:'))return 'Chigorin-forsvaret:'+n.slice(9);
+  if(n.startsWith('Symmetrisk:'))return 'Dronningegambit: '+n;
+  return n;
+ }
+ if(op==='Nimzo')return n.startsWith('Nimzo:')?'Nimzoindisk:'+n.slice(6):n;
+ if(op==='Caro-Kann'&&n==='Classical: 4…Nd7')return 'Caro-Kann: 4…Nd7';
+ if(op==='Alekhine'&&n==='Modern: 4.Bc4')return 'Alekhine: 4.Bc4';
+ return op+': '+n;
+}
 function parseBook(){
- const old=DATA.old.G.map((g,i)=>({id:'base-'+i,op:g.op,name:g.n,moves:g.m.slice(),theoryLen:g.th,intro:g.i,plan:g.t,tier:FOCUS.includes(g.op)?'core':'extra',origin:'Oprindelig'}));
- const added=DATA.added.map((x,i)=>({id:'new-'+i,op:x[0],name:x[1],moves:x[2].split(' '),theoryLen:x[2].split(' ').length,intro:x[3],plan:x[3],tier:x[4],origin:'Udvidet'}));
+ const old=DATA.old.G.map((g,i)=>({id:'base-'+i,op:g.op,name:displayLineName(g.op,g.n),legacyName:g.n,moves:g.m.slice(),theoryLen:g.th,intro:g.i,plan:g.t,tier:FOCUS.includes(g.op)?'core':'extra',origin:'Oprindelig'}));
+ const added=DATA.added.map((x,i)=>({id:'new-'+i,op:x[0],name:displayLineName(x[0],x[1]),legacyName:x[1],moves:x[2].split(' '),theoryLen:x[2].split(' ').length,intro:x[3],plan:x[3],tier:x[4],origin:'Udvidet'}));
  for(const item of [...old,...added]){
   let s=initial();let good=true;const states=[s];const seq=[];
   for(const move of item.moves){const m=sanMove(s,move);if(!m){failedData.push(item.name+': '+move);good=false;break;}const v=san(s,m);seq.push(v);s=applyMove(s,m);states.push(s);}
@@ -228,7 +254,7 @@ function optionsAt(op,s){let edges=[...(TREE.get(op+'|'+posKey(s))||new Map()).v
  return edges;}
 function lineWeight(line){
  let weight=line.tier==='core'?2.2:1;
- const misses=P.legacyMiss[line.name]||0;weight+=Math.min(3,misses);
+ const misses=P.legacyMiss[line.legacyName]||0;weight+=Math.min(3,misses);
  let seen=0,due=0;
  for(let i=0;i<line.states.length-1;i++)if((line.states[i].t===1?'w':'b')===UI.side){
   const c=cardFor(cardKey(line.op,line.states[i]));if(c){seen++;if(c.due<=Date.now())due++;}}

@@ -24,7 +24,7 @@
 <button id="startBtn" class="primary" style="width:100%;margin-top:16px;padding:13px">Start træning</button>
 </div>
 <div class="card"><h2>Din progression</h2><div id="stats"></div><p class="mini">Repetition følger de konkrete stillinger. Gode svar øger intervallet; hjælp eller fejl får stillingen tilbage tidligere.</p><div class="controls"><button id="exportBtn">Eksportér fremskridt</button><button id="importBtn">Importér fremskridt</button><button id="resetBtn">Nulstil</button></div><input type="file" id="fileInput" accept="application/json,.json"><div id="storageMsg" class="notice"></div></div>
-<div class="card"><h2>Om materialet</h2><p class="mini">De fire markerede åbninger er særligt udbygget. Andre åbninger er bevaret som supplement. Trækkene er valideret som lovlige, men ikke alle er motorverificeret som optimale. Derfor straffer træneren aldrig et lovligt træk alene fordi det mangler i materialet.</p><details><summary>Kilder og begrænsninger</summary><p class="mini">Klassiske åbningsoversigter fra bl.a. Chess.com og andre åbningstrænere er brugt til at udvælge de supplerende variationer. Der vises ingen udokumenterede motorvurderinger. Den eksisterende app indeholdt ekstra fortsættelser, der kan læses i Lær, men de er ikke markeret som Stockfishs førstevalg.
+<div class="card"><h2>Om materialet</h2><p class="mini">De fire markerede åbninger er særligt udbygget. Andre åbninger er bevaret som supplement. Trækkene er valideret som lovlige, men ikke alle er motorverificeret som optimale. Derfor straffer træneren aldrig et lovligt træk alene fordi det mangler i materialet.</p><details><summary>Kilder og begrænsninger</summary><p class="mini">Klassiske åbningsoversigter fra bl.a. Chess.com og andre åbningstrænere er brugt til at udvælge de supplerende variationer. Variantnavne er desuden kontrolleret mod <a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noopener noreferrer">Lichess’ åbningsdatabase</a> (CC0), også ved transpositioner. Nogle linjer har alene et beskrivende navn, når en mere specifik etableret betegnelse ikke er fundet. Der vises ingen udokumenterede motorvurderinger. Den eksisterende app indeholdt ekstra fortsættelser, der kan læses i Lær, men de er ikke markeret som Stockfishs førstevalg.
 
 Træningshistorik ligger i denne browsers lokale lager. Brug eksportfunktionen som sikkerhedskopi og ved skift af enhed.</p><p class="mini">Skakbrikker: Chessnut, licenseret under Apache 2.0, distribueret via Lichess. <a href="https://github.com/lichess-org/lila/tree/master/public/piece/chessnut" target="_blank" rel="noopener noreferrer">Se briksættet</a>.</p></details></div>
 </section>
@@ -202,9 +202,86 @@ function displayLineName(op, name) {
  if(op==='Alekhine'&&n==='Modern: 4.Bc4')return 'Alekhine: 4.Bc4';
  return op+': '+n;
 }
+// Curated, position-verified opening labels; stable IDs preserve repetition data.
+// Reference: https://github.com/lichess-org/chess-openings (CC0).
+const NAMED_LINES={
+ "base-0": "Alekhine: Modern, hovedlinje (4…Bg4)",
+ "base-1": "Alekhine: Four Pawns, Tartakower",
+ "base-3": "Alekhine: Exchange, Karpov",
+ "base-6": "Caro-Kann: Advance, Van der Wiel (Bayonet)",
+ "base-7": "Caro-Kann: Classical, Spassky/Lobron (11.Bd2)",
+ "base-8": "Caro-Kann: Classical, Spassky (11.Bf4)",
+ "base-10": "Caro-Kann: Panov, hovedlinje (6…Bb4)",
+ "base-12": "Afslået dronningegambit: Orthodox, Rubinstein (8.Qc2)",
+ "base-13": "Afslået dronningegambit: Exchange, Positional",
+ "base-14": "Slavisk forsvar: Czech, Dutch (6.e3)",
+ "base-15": "Slavisk forsvar: Czech, Krause/Wiesbaden (6.Ne5)",
+ "base-16": "Modtaget dronningegambit: Classical, Furman",
+ "base-18": "Scotch Game: Schmidt, Four Knights",
+ "base-20": "Scotch Gambit: Dubois-Réti (4…Nf6 5.e5)",
+ "base-21": "Scotch Gambit: Haxo, Cochrane-Anderssen",
+ "base-22": "Scotch Gambit: London Defense, Hanneken",
+ "base-23": "Siciliansk: Najdorf, hovedlinje (6.Bg5)",
+ "base-25": "Siciliansk: Dragon, Yugoslav, Modern (9.O-O-O)",
+ "base-26": "Siciliansk: Dragon, Yugoslav, hovedlinje (9.Bc4)",
+ "base-27": "Siciliansk: Sveshnikov, Chelyabinsk",
+ "base-28": "Kongeindisk: Classical, Neo-Classical (9.Ne1)",
+ "base-29": "Kongeindisk: Bayonet Attack, Sokolov (9.b4)",
+ "base-31": "Kongeindisk: Fianchetto, Panno",
+ "base-33": "Nimzoindisk: Rubinstein, Bernstein",
+ "base-34": "Nimzoindisk: Classical, Keres (4.Qc2)",
+ "base-35": "Dronningeindisk: Classical, Traditional (8.Qc2)",
+ "base-36": "Dronningeindisk: Classical, Traditional (8.Bd2)",
+ "base-37": "Fransk: Advance, Euwe",
+ "base-38": "Fransk: Tarrasch, Closed (7.Ne2)",
+ "base-40": "Fransk: Classical, Steinitz (4.Bg5)",
+ "base-42": "Spansk: Closed, Breyer/Zaitsev",
+ "base-43": "Spansk: Berlin, Berlinmuren",
+ "base-44": "Spansk: Exchange, Gligoric",
+ "base-45": "Scotch Gambit: Haxo, Sarratt (6.Nxf7)",
+ "base-46": "Scotch Gambit: Haxo, Sarratt (6.Bxf7+)",
+ "base-47": "Scotch Gambit: Haxo (5.c3 dxc3 6.Bxf7+)",
+ "base-48": "Göring Gambit: hovedlinje (5…Bb4)",
+ "new-0": "Scotch Game: Classical, Potter (5.Nb3)",
+ "new-1": "Scotch Game: Steinitz, Fraser (5.Nf3)",
+ "new-2": "Scotch Game: Lolli via 4…Nxd4",
+ "new-3": "Scotch Game: Schmidt (5.Nxc6 6.Bd3)",
+ "new-4": "Scotch Game: Schmidt, Four Knights (5.Nc3 6.Nxc6)",
+ "new-5": "Scotch Gambit: Haxo, Greco (5.c3 6.e5)",
+ "new-6": "Scotch Gambit: Haxo, Max Lange Attack (5.O-O Nf6)",
+ "new-9": "Scotch Game: Lolli (3…Nxd4)",
+ "new-10": "Caro-Kann: Exchange, Rubinstein (4.Bd3)",
+ "new-12": "Caro-Kann: Fantasy/Maróczy (3.f3 dxe4)",
+ "new-13": "Caro-Kann: Fantasy/Maróczy (3…e6)",
+ "new-14": "Caro-Kann: Two Knights, Mindeno (3…Bg4)",
+ "new-16": "Caro-Kann: Advance, Tal (4.h4)",
+ "new-17": "Caro-Kann: Advance, Van der Wiel (4.Nc3 6.h4)",
+ "new-18": "Caro-Kann: Advance, Botvinnik-Carls (3…c5)",
+ "new-19": "Caro-Kann: Karpov (4…Nd7)",
+ "new-20": "Caro-Kann: Classical, hovedlinje (6…h5)",
+ "new-21": "Caro-Kann: Panov, Modern (5…Nc6)",
+ "new-22": "Caro-Kann: Breyer (King’s Indian Attack)",
+ "new-24": "Alekhine: Modern, Alburt (4…g6)",
+ "new-25": "Alekhine: Modern, Larsen (4…dxe5)",
+ "new-26": "Alekhine: Modern, Larsen-Haakert (4…Nc6)",
+ "new-30": "Alekhine: Chase/Two Pawns, Lasker (4.c5)",
+ "new-31": "Alekhine: Chase/Hunt, Lasker Simul Gambit (5.Bc4)",
+ "new-32": "Alekhine: Scandinavian (2.Nc3 3.e5)",
+ "new-33": "Alekhine: Scandinavian (2.Nc3 3.exd5)",
+ "new-34": "Alekhine: Maróczy (2.d3 3.Nd2)",
+ "new-35": "Alekhine: Balogh (4.Bc4)",
+ "new-40": "Afslået dronningegambit: Tarrasch, Rubinstein/Prague",
+ "new-42": "Slavisk forsvar: Exchange, symmetrisk",
+ "new-43": "Semislavisk forsvar: Meran",
+ "new-44": "Slavisk forsvar: Quiet, Schallopp (tidlig …Bf5)",
+ "new-45": "Modtaget dronningegambit: Central, McDonnell (3.e4 e5)",
+ "new-46": "Albin-modgambit: Fianchetto (…Bg4)",
+ "new-51": "Semislavisk forsvar: accelereret trækrækkefølge",
+ "new-52": "Afslået dronningegambit: Austrian, Gusev Countergambit"
+};
 function parseBook(){
- const old=DATA.old.G.map((g,i)=>({id:'base-'+i,op:g.op,name:displayLineName(g.op,g.n),legacyName:g.n,moves:g.m.slice(),theoryLen:g.th,intro:g.i,plan:g.t,tier:FOCUS.includes(g.op)?'core':'extra',origin:'Oprindelig'}));
- const added=DATA.added.map((x,i)=>({id:'new-'+i,op:x[0],name:displayLineName(x[0],x[1]),legacyName:x[1],moves:x[2].split(' '),theoryLen:x[2].split(' ').length,intro:x[3],plan:x[3],tier:x[4],origin:'Udvidet'}));
+ const old=DATA.old.G.map((g,i)=>({id:'base-'+i,op:g.op,name:NAMED_LINES['base-'+i]||displayLineName(g.op,g.n),legacyName:g.n,moves:g.m.slice(),theoryLen:g.th,intro:g.i,plan:g.t,tier:FOCUS.includes(g.op)?'core':'extra',origin:'Oprindelig'}));
+ const added=DATA.added.map((x,i)=>({id:'new-'+i,op:x[0],name:NAMED_LINES['new-'+i]||displayLineName(x[0],x[1]),legacyName:x[1],moves:x[2].split(' '),theoryLen:x[2].split(' ').length,intro:x[3],plan:x[3],tier:x[4],origin:'Udvidet'}));
  for(const item of [...old,...added]){
   let s=initial();let good=true;const states=[s];const seq=[];
   for(const move of item.moves){const m=sanMove(s,move);if(!m){failedData.push(item.name+': '+move);good=false;break;}const v=san(s,m);seq.push(v);s=applyMove(s,m);states.push(s);}
